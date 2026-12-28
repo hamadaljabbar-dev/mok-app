@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة المدير – نقاط مول أوف كركوك</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e1318;--card:#161d25;--card2:#1b2430;--line:#263241;--tx:#e8eef5;--mut:#8fa1b3;--ac:#2fd4ff;--ac2:#7c5cff;--ok:#2ecc8f;--bad:#ff5d73;--warn:#ffb84d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Alexandria,"Segoe UI",Tahoma,Arial,sans-serif;font-size:15px}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{background:#0f151c;border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--ac);border-color:transparent}
+input[type=checkbox]{width:auto}
+label{display:block;color:var(--mut);font-size:13px;margin:8px 0 4px}
+.btn{background:linear-gradient(135deg,var(--ac),var(--ac2));border:0;color:#04121a;font-weight:700;border-radius:10px;padding:9px 16px;cursor:pointer}
+.btn.sec{background:var(--card2);color:var(--tx);border:1px solid var(--line);font-weight:600}
+.btn.bad{background:#3a1620;color:#ff9aa9;border:1px solid #6b2635}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+header{display:flex;align-items:center;gap:12px;padding:12px 18px;background:#0b1015;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;flex:1}
+nav{display:flex;gap:6px;padding:10px 18px;overflow-x:auto;border-bottom:1px solid var(--line);background:#0c1217}
+nav button{background:transparent;border:1px solid transparent;color:var(--mut);padding:8px 14px;border-radius:10px;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--card2);color:var(--ac);border-color:var(--line)}
+main{padding:18px;max-width:1200px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.card h3{margin:0 0 12px;font-size:16px}
+.grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;position:relative;overflow:hidden}
+.kpi:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(var(--ac),var(--ac2))}
+.kpi b{display:block;font-size:26px;margin-top:4px}.kpi span{color:var(--mut);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;position:sticky;top:0;background:var(--card)}
+.tw{overflow:auto;max-height:600px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;background:#12303a;color:var(--ac)}
+.pill.bad{background:#3a1620;color:#ff9aa9}.pill.ok{background:#11301f;color:var(--ok)}.pill.warn{background:#3a2d12;color:var(--warn)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+.hint{color:var(--mut);font-size:13px;line-height:1.7}.mut{color:var(--mut)}
+#login{max-width:380px;margin:12vh auto;padding:0 16px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#12303a;border:1px solid var(--ac);padding:10px 18px;border-radius:12px;display:none;z-index:99}
+#toast.bad{background:#3a1620;border-color:var(--bad)}
+.thumb{width:54px;height:54px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid var(--line)}
+#viewer{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:90}
+#viewer img{max-width:94vw;max-height:94vh;border-radius:10px}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:14px;max-width:520px;width:92vw}
+dialog::backdrop{background:#0009}
+.ltr{direction:ltr;unicode-bidi:embed}
+section{display:none}section.on{display:block}
+</style>
+</head>
+<body>
+<div id="login" style="display:none">
+  <div class="card">
+    <h3>دخول المدير – النقاط</h3>
+    <p class="hint">نفس كلمة سر لوحة المسواك.</p>
+    <label>كلمة السر</label><input type="password" id="pw" autocomplete="current-password">
+    <div style="margin-top:12px"><button class="btn" id="loginBtn">دخول</button></div>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+<header><h1>⭐ نقاط مول أوف كركوك</h1><a class="btn sec sm" href="/">↩ لوحة المسواك</a><button class="btn sec sm" id="outBtn">خروج</button></header>
+<nav id="nav">
+ <button data-t="cfg" class="on">⚙️ الإعدادات</button><button data-t="cus">👤 الزبائن</button><button data-t="rec">🧾 الوصولات</button><button data-t="brd">🏪 البراندات</button><button data-t="pst">📣 الحملات</button><button data-t="stl">💰 التسوية</button>
+</nav>
+<main>
+<section id="cfg" class="on">
+ <div class="card"><h3>قواعد النقاط</h3>
+  <div class="row">
+   <div><label>كل كم دينار = نقطة</label><input type="number" id="s_iqd_per_point" min="1"></div>
+   <div><label>قيمة النقطة عند الصرف (دينار)</label><input type="number" id="s_point_value_iqd" min="1"></div>
+   <div><label>حد الوصولات باليوم لكل زبون</label><input type="number" id="s_daily_receipt_limit" min="1"></div>
+   <div><label>تنمسح صور الوصولات بعد (يوم)</label><input type="number" id="s_photo_days" min="1"></div>
+  </div>
+  <label><input type="checkbox" id="s_points_expire"> النقاط تنتهي (حالياً لا)</label>
+  <p class="hint" id="cfgHint"></p>
+  <button class="btn" id="cfgSave">حفظ</button>
+ </div>
+</section>
+
+<section id="cus">
+ <div class="card"><div class="row"><div><label>بحث بالاسم أو الرقم</label><input id="cusQ" placeholder="07..."></div><div><button class="btn" id="cusGo">بحث</button></div></div></div>
+ <div class="card tw"><table><thead><tr><th>الاسم</th><th>الرقم</th><th>النقاط</th><th>التسجيل</th><th>الحالة</th><th></th></tr></thead><tbody id="cusT"></tbody></table></div>
+</section>
+
+<section id="rec">
+ <div class="card"><div class="row">
+  <div><label>الحالة</label><select id="recSt"><option value="">الكل</option><option value="pending">بالانتظار</option><option value="approved">مقبول</option><option value="rejected">مرفوض</option></select></div>
+  <div><label>البراند</label><select id="recShop"><option value="">الكل</option></select></div>
+  <div><label><input type="checkbox" id="recFlag"> المشكوك بيها فقط</label></div>
+  <div><button class="btn" id="recGo">عرض</button></div>
+ </div></div>
+ <div class="card tw"><table><thead><tr><th>الصورة</th><th>الزبون</th><th>البراند</th><th>رقم الوصل</th><th>المبلغ</th><th>النقاط</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody id="recT"></tbody></table></div>
+</section>
+
+<section id="brd">
+ <div class="card"><p class="hint">هنا تظهر المحلات المقبولة بالمسواك. فعّل اللي تريده يدخل بالنقاط، وحط اسمه وشعاره مثل ما يطلع للزبون.</p></div>
+ <div class="card tw"><table><thead><tr><th>الشعار</th><th>المحل</th><th>صاحب الحساب</th><th>الاسم الظاهر</th><th>بالنقاط</th><th></th></tr></thead><tbody id="brdT"></tbody></table></div>
+</section>
+
+<section id="pst">
+ <div class="card"><button class="btn" id="pstNew">+ حملة جديدة للمول</button>
+  <select id="pstKind" style="width:auto;margin-inline-start:10px"><option value="mall">حملات المول</option><option value="brand">عروض البراندات</option><option value="">الكل</option></select></div>
+ <div class="card tw"><table><thead><tr><th>الصورة</th><th>الجهة</th><th>العنوان</th><th>تنتهي</th><th></th></tr></thead><tbody id="pstT"></tbody></table></div>
+</section>
+
+<section id="stl">
+ <div class="card"><div class="row">
+  <div><label>من</label><input type="date" id="stFrom"></div><div><label>إلى</label><input type="date" id="stTo"></div>
+  <div><button class="btn" id="stGo">عرض</button></div><div><button class="btn sec" id="stCsv">⬇️ تصدير Excel</button></div>
+ </div></div>
+ <div class="grid g4" id="stK"></div>
+ <div class="card tw" style="margin-top:16px"><table><thead><tr><th>البراند</th><th>وصولات مقبولة</th><th>مبيعات الوصولات</th><th>نقاط ممنوحة</th><th>نقاط مصروفة</th><th>المستحق للبراند (دينار)</th></tr></thead><tbody id="stT"></tbody></table></div>
+ <p class="hint">«المستحق» = قيمة النقاط اللي صرفها الزبائن عند البراند، يدفعها المول للبراند.</p>
+</section>
+</main>
+</div>
+
+<dialog id="dlg"><form method="dialog" id="dlgF"></form></dialog>
+<div id="viewer"><img alt=""></div>
+<div id="toast"></div>
+
+<script>
+const API_ROOT = "https://umfwnutgudjoayvarhpo.supabase.co/functions/v1";
+const TK = "mk_tok"; // نفس مفتاح لوحة المسواك
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const num = (n) => Number(n || 0).toLocaleString("en-US");
+const day = (d) => (d ? new Date(d).toLocaleString("ar-IQ", { dateStyle: "short", timeStyle: "short" }) : "");
+let tok = sessionStorage.getItem(TK) || "";
+
+function toast(m, bad) { const t = $("#toast"); t.textContent = m; t.className = bad ? "bad" : ""; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = "none"), 3500); }
+
+async function call(fn, path, opts = {}) {
+  const r = await fetch(API_ROOT + "/" + fn + path, {
+    method: opts.body ? "POST" : "GET",
+    headers: { "content-type": "application/json", ...(tok ? { authorization: "Bearer " + tok } : {}) },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  if (opts.raw) return r;
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) { logout(); throw new Error("انتهت الجلسة، سجّل دخول"); }
+  if (!r.ok || j.error) throw new Error(j.error || "خطأ " + r.status);
+  return j;
+}
+const L = (p, o) => call("loyalty", p, o);
+async function run(fn) { try { await fn(); } catch (e) { toast(e.message, true); } }
+
+function logout() { tok = ""; sessionStorage.removeItem(TK); $("#app").style.display = "none"; $("#login").style.display = "block"; }
+async function login() {
+  const pw = $("#pw").value; if (!pw) return;
+  $("#loginBtn").disabled = true;
+  try {
+    const j = await call("api", "/m/login", { body: { password: pw } });
+    tok = j.token; sessionStorage.setItem(TK, tok); $("#pw").value = ""; start();
+  } catch (e) { toast(e.message, true); } finally { $("#loginBtn").disabled = false; }
+}
+$("#loginBtn").onclick = login; $("#pw").onkeydown = (e) => e.key === "Enter" && login();
+$("#outBtn").onclick = logout;
+
+// صورة → JPEG مصغّرة (أقل من 1.5 ميغا) بصيغة base64
+function pickImage() {
+  return new Promise((res) => {
+    const i = document.createElement("input"); i.type = "file"; i.accept = "image/*";
+    i.onchange = () => {
+      const f = i.files[0]; if (!f) return res(null);
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+        const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        let q = 0.85, d = c.toDataURL("image/jpeg", q);
+        while (d.length * 0.75 > 1_400_000 && q > 0.4) { q -= 0.1; d = c.toDataURL("image/jpeg", q); }
+        URL.revokeObjectURL(img.src); res(d);
+      };
+      img.src = URL.createObjectURL(f);
+    };
+    i.click();
+  });
+}
+function view(url) { const v = $("#viewer"); v.querySelector("img").src = url; v.style.display = "flex"; }
+$("#viewer").onclick = () => ($("#viewer").style.display = "none");
+document.addEventListener("click", (e) => { const t = e.target.closest("[data-view]"); if (t) view(t.dataset.view); });
+
+// نافذة نموذج عامة: fields = [{k,label,type,value}] ← ترجع القيم أو null
+function form(title, fields, okText = "حفظ") {
+  return new Promise((res) => {
+    const d = $("#dlg"), f = $("#dlgF");
+    f.innerHTML = `<h3 style="margin-top:0">${esc(title)}</h3>` + fields.map((x) =>
+      x.type === "textarea" ? `<label>${esc(x.label)}</label><textarea rows="4" name="${x.k}">${esc(x.value)}</textarea>`
+      : x.type === "image" ? `<label>${esc(x.label)}</label><button type="button" class="btn sec sm" data-img="${x.k}">اختيار صورة</button> <span class="mut" id="img_${x.k}">${x.value ? "فيها صورة" : "بدون"}</span>`
+      : `<label>${esc(x.label)}</label><input name="${x.k}" type="${x.type || "text"}" value="${esc(x.value)}">`).join("") +
+      `<div style="margin-top:14px;display:flex;gap:8px"><button class="btn" value="ok">${esc(okText)}</button><button class="btn sec" value="no" formnovalidate>إلغاء</button></div>`;
+    const imgs = {};
+    f.querySelectorAll("[data-img]").forEach((b) => (b.onclick = async () => { const d64 = await pickImage(); if (d64) { imgs[b.dataset.img] = d64; $("#img_" + b.dataset.img).textContent = "صورة جديدة ✓"; } }));
+    d.onclose = () => {
+      if (d.returnValue !== "ok") return res(null);
+      const o = { ...imgs }; new FormData(f).forEach((v, k) => (o[k] = v)); res(o);
+    };
+    d.returnValue = ""; d.showModal();
+  });
+}
+
+// ---------- الإعدادات ----------
+const SK = ["iqd_per_point", "point_value_iqd", "daily_receipt_limit", "photo_days"];
+function fillCfg(s) {
+  SK.forEach((k) => ($("#s_" + k).value = s[k])); $("#s_points_expire").checked = !!s.points_expire;
+  $("#cfgHint").textContent = `مثال: وصل 25,000 دينار = ${Math.floor(25000 / s.iqd_per_point)} نقطة. شراء بـ 10,000 دينار بالنقاط = ${Math.ceil(10000 / s.point_value_iqd)} نقطة.`;
+}
+const loadCfg = () => run(async () => fillCfg((await L("/m/settings")).settings));
+$("#cfgSave").onclick = () => run(async () => {
+  const b = {}; SK.forEach((k) => (b[k] = Number($("#s_" + k).value))); b.points_expire = $("#s_points_expire").checked;
+  fillCfg((await L("/m/settings", { body: b })).settings); toast("انحفظت الإعدادات");
+});
+
+// ---------- الزبائن ----------
+let cus = [];
+const loadCus = () => run(async () => {
+  cus = (await L("/m/customers?q=" + encodeURIComponent($("#cusQ").value.trim()))).items;
+  $("#cusT").innerHTML = cus.map((c, i) => `<tr><td>${esc(c.name)}</td><td class="ltr">${esc(c.phone)}</td><td><b>${num(c.points)}</b></td><td>${day(c.created_at)}</td>
+    <td>${c.blocked ? '<span class="pill bad">موقوف</span>' : '<span class="pill ok">فعّال</span>'}</td>
+    <td><button class="btn sec sm" data-adj="${i}">تصحيح نقاط</button> <button class="btn ${c.blocked ? "sec" : "bad"} sm" data-blk="${i}">${c.blocked ? "تفعيل" : "إيقاف"}</button></td></tr>`).join("") || '<tr><td colspan="6" class="mut">ماكو نتائج</td></tr>';
+});
+$("#cusGo").onclick = loadCus; $("#cusQ").onkeydown = (e) => e.key === "Enter" && loadCus();
+$("#cusT").onclick = (e) => {
+  const a = e.target.dataset.adj, b = e.target.dataset.blk;
+  if (a != null) run(async () => {
+    const c = cus[a];
+    const v = await form(`تصحيح نقاط: ${c.name} (الرصيد ${num(c.points)})`, [{ k: "delta", label: "عدد النقاط (+ للإضافة، − للخصم)", type: "number" }, { k: "note", label: "السبب (إجباري)" }]);
+    if (!v) return;
+    const r = await L("/m/adjust", { body: { customer_id: c.id, delta: Number(v.delta), note: v.note } });
+    toast("الرصيد الجديد: " + num(r.balance)); loadCus();
+  });
+  if (b != null) run(async () => {
+    const c = cus[b];
+    if (!c.blocked && !(await form(`إيقاف حساب ${c.name}؟ ما يكدر يدخل أو يستعمل نقاطه.`, [], "إيقاف"))) return;
+    await L("/m/customer-block", { body: { id: c.id, blocked: !c.blocked } }); loadCus();
+  });
+};
+
+// ---------- الوصولات ----------
+const ST = { pending: '<span class="pill warn">بالانتظار</span>', approved: '<span class="pill ok">مقبول</span>', rejected: '<span class="pill bad">مرفوض</span>' };
+const loadRec = () => run(async () => {
+  const q = new URLSearchParams(); if ($("#recSt").value) q.set("status", $("#recSt").value); if ($("#recShop").value) q.set("shop", $("#recShop").value); if ($("#recFlag").checked) q.set("flagged", "1");
+  const items = (await L("/m/receipts?" + q)).items;
+  $("#recT").innerHTML = items.map((r) => `<tr><td>${r.photo_url ? `<img class="thumb" src="${esc(r.photo_url)}" data-view="${esc(r.photo_url)}" alt="">` : '<span class="mut">انمسحت</span>'}</td>
+    <td>${esc(r.customer)}<div class="mut ltr">${esc(r.phone)}</div></td><td>${esc(r.brand)}</td><td class="ltr">${esc(r.receipt_no)}</td>
+    <td>${num(r.amount_confirmed ?? r.amount_claimed)}${r.amount_confirmed != null && r.amount_confirmed !== r.amount_claimed ? `<div class="mut">كتب ${num(r.amount_claimed)}</div>` : ""}</td>
+    <td>${r.points ?? ""}</td><td>${ST[r.status] || ""} ${r.flagged ? '<span class="pill bad" title="نفس الصورة انرفعت قبل">⚠️ صورة مكررة</span>' : ""}${r.reason ? `<div class="mut">${esc(r.reason)}</div>` : ""}</td><td>${day(r.created_at)}</td></tr>`).join("") || '<tr><td colspan="8" class="mut">ماكو وصولات</td></tr>';
+});
+$("#recGo").onclick = loadRec;
+
+// ---------- البراندات ----------
+let brd = [];
+const loadBrd = () => run(async () => {
+  brd = (await L("/m/brands")).items;
+  $("#recShop").innerHTML = '<option value="">الكل</option>' + brd.filter((b) => b.enabled).map((b) => `<option value="${esc(b.shop_id)}">${esc(b.display_name || b.shop)}</option>`).join("");
+  $("#brdT").innerHTML = brd.map((b, i) => `<tr><td>${b.logo_url ? `<img class="thumb" src="${esc(b.logo_url)}" data-view="${esc(b.logo_url)}" alt="">` : '<span class="mut">—</span>'}</td>
+    <td>${esc(b.shop)}<div class="mut">${esc(b.sec)}</div></td><td>${esc(b.owner)}<div class="mut ltr">${esc(b.phone)}</div></td><td>${esc(b.display_name)}</td>
+    <td>${b.enabled ? '<span class="pill ok">مفعّل</span>' : '<span class="pill">لا</span>'}</td>
+    <td><button class="btn sec sm" data-ed="${i}">تعديل</button> <button class="btn ${b.enabled ? "bad" : ""} sm" data-tg="${i}">${b.enabled ? "إيقاف" : "تفعيل"}</button></td></tr>`).join("") || '<tr><td colspan="6" class="mut">ماكو محلات مقبولة بالمسواك</td></tr>';
+});
+$("#brdT").onclick = (e) => {
+  const ed = e.target.dataset.ed, tg = e.target.dataset.tg;
+  if (tg != null) run(async () => { const b = brd[tg]; await L("/m/brands", { body: { shop_id: b.shop_id, enabled: !b.enabled } }); loadBrd(); });
+  if (ed != null) run(async () => {
+    const b = brd[ed];
+    const v = await form("تعديل " + b.shop, [{ k: "display_name", label: "الاسم الظاهر للزبون", value: b.display_name || b.shop }, { k: "logo_b64", label: "الشعار", type: "image", value: b.logo_url }]);
+    if (!v) return;
+    await L("/m/brands", { body: { shop_id: b.shop_id, display_name: v.display_name, ...(v.logo_b64 ? { logo_b64: v.logo_b64 } : {}) } }); toast("انحفظ"); loadBrd();
+  });
+};
+
+// ---------- الحملات ----------
+let pst = [];
+const toLocal = (d) => (d ? new Date(new Date(d).getTime() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : "");
+const loadPst = () => run(async () => {
+  const k = $("#pstKind").value; pst = (await L("/m/posts" + (k ? "?kind=" + k : ""))).items;
+  $("#pstT").innerHTML = pst.map((p, i) => {
+    const ended = p.ends_at && new Date(p.ends_at) < new Date();
+    return `<tr><td>${p.image_url ? `<img class="thumb" src="${esc(p.image_url)}" data-view="${esc(p.image_url)}" alt="">` : ""}</td><td>${esc(p.brand)}</td>
+    <td><b>${esc(p.title)}</b><div class="mut">${esc((p.body || "").slice(0, 90))}</div></td><td>${p.ends_at ? day(p.ends_at) : "بدون"} ${ended ? '<span class="pill bad">منتهية</span>' : ""}</td>
+    <td>${p.kind === "mall" ? `<button class="btn sec sm" data-ed="${i}">تعديل</button> <button class="btn bad sm" data-del="${i}">حذف</button>` : ""}</td></tr>`;
+  }).join("") || '<tr><td colspan="5" class="mut">ماكو منشورات</td></tr>';
+});
+$("#pstKind").onchange = loadPst;
+async function editPost(p) {
+  const v = await form(p ? "تعديل الحملة" : "حملة جديدة للمول", [
+    { k: "title", label: "العنوان", value: p?.title }, { k: "body", label: "التفاصيل", type: "textarea", value: p?.body },
+    { k: "ends_at", label: "تنتهي بتاريخ (اختياري)", type: "datetime-local", value: toLocal(p?.ends_at) }, { k: "image_b64", label: "الصورة", type: "image", value: p?.image_url },
+  ]);
+  if (!v) return;
+  await L("/m/posts", { body: { action: p ? "update" : "create", id: p?.id, title: v.title, body: v.body, ends_at: v.ends_at ? new Date(v.ends_at).toISOString() : null, ...(v.image_b64 ? { image_b64: v.image_b64 } : {}) } });
+  toast("انحفظت"); loadPst();
+}
+$("#pstNew").onclick = () => run(() => editPost(null));
+$("#pstT").onclick = (e) => {
+  const ed = e.target.dataset.ed, del = e.target.dataset.del;
+  if (ed != null) run(() => editPost(pst[ed]));
+  if (del != null) run(async () => { if (!(await form(`حذف «${pst[del].title}»؟`, [], "حذف"))) return; await L("/m/posts", { body: { action: "delete", id: pst[del].id } }); loadPst(); });
+};
+
+// ---------- التسوية ----------
+const rng = () => "from=" + $("#stFrom").value + "&to=" + $("#stTo").value;
+const loadStl = () => run(async () => {
+  const r = await L("/m/settlement?format=json&" + rng());
+  $("#stK").innerHTML = [["نقاط ممنوحة", r.total.points_given], ["نقاط مصروفة", r.total.points_spent], ["المستحق للبراندات (دينار)", r.total.due_iqd]].map(([t, v]) => `<div class="kpi"><span>${t}</span><b>${num(v)}</b></div>`).join("");
+  $("#stT").innerHTML = r.brands.map((b) => `<tr><td>${esc(b.brand)}</td><td>${num(b.receipts)}</td><td>${num(b.sales_iqd)}</td><td>${num(b.points_given)}</td><td>${num(b.points_spent)}</td><td><b>${num(b.due_iqd)}</b></td></tr>`).join("") || '<tr><td colspan="6" class="mut">ماكو حركة بهالفترة</td></tr>';
+});
+$("#stGo").onclick = loadStl;
+$("#stCsv").onclick = () => run(async () => {
+  const r = await call("loyalty", "/m/settlement?format=csv&" + rng(), { raw: true });
+  if (!r.ok) throw new Error("تعذر التصدير");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(await r.blob()); a.download = `تسوية-${$("#stFrom").value}-${$("#stTo").value}.csv`; a.click();
+});
+
+// ---------- التنقل ----------
+const LOAD = { cfg: loadCfg, cus: loadCus, rec: loadRec, brd: loadBrd, pst: loadPst, stl: loadStl };
+$("#nav").onclick = (e) => {
+  const t = e.target.dataset.t; if (!t) return;
+  document.querySelectorAll("#nav button").forEach((b) => b.classList.toggle("on", b.dataset.t === t));
+  document.querySelectorAll("main section").forEach((s) => s.classList.toggle("on", s.id === t));
+  LOAD[t]();
+};
+function start() {
+  $("#login").style.display = "none"; $("#app").style.display = "block";
+  const now = new Date(), first = new Date(now.getFullYear(), now.getMonth(), 1);
+  const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  $("#stFrom").value = iso(first); $("#stTo").value = iso(now);
+  loadCfg(); loadBrd();
+}
+tok ? start() : logout();
+</script>
+</body>
+</html>
