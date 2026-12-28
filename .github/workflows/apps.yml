@@ -63,6 +63,12 @@ jobs:
           sed -i "s|android:label=\"[^\"]*\"|android:label=\"${{ matrix.label }}\"|" $M
           grep -q 'android.permission.INTERNET' $M || sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.CAMERA"/>\n    <application|' $M
           grep -n 'permission\|android:label' $M
+          # lint crashes on image_picker (NoSuchMethodError in JavaDocParser): skip lint-vital for release
+          if [ -f android/app/build.gradle.kts ]; then
+            printf '\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n}\n' >> android/app/build.gradle.kts
+          else
+            printf '\nandroid {\n    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n}\n' >> android/app/build.gradle
+          fi
       - name: Test
         working-directory: apps/${{ matrix.dir }}
         run: |
