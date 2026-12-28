@@ -20,7 +20,7 @@ const maskPhone = (p: string) => p.slice(0, 4) + "****" + p.slice(-3);
 
 async function settings() {
   const { data } = await sb.from("loy_settings").select("*").eq("id", 1).single();
-  return data as { iqd_per_point: number; point_value_iqd: number; daily_receipt_limit: number; photo_days: number; points_expire: boolean };
+  return data as { iqd_per_point: number; point_value_iqd: number; daily_receipt_limit: number; photo_days: number; points_expire: boolean; test_otp?: boolean };
 }
 async function balance(customerId: string) {
   const { data } = await sb.from("loy_balances").select("points").eq("customer_id", customerId).maybeSingle();
@@ -128,7 +128,9 @@ Deno.serve(async (req) => {
     if (path === "/c/otp" && req.method === "POST") {
       const phone = normPhone(str(body.phone, 30));
       if (!phone) return E("رقم الموبايل غير صحيح", "bad_phone");
-      if (!OTPIQ_KEY && !TEST) return E("خدمة الرسائل غير مفعّلة بعد", "otp_off", 503);
+      // وضع التجربة: من المتغير LOY_TEST أو من loy_settings.test_otp (يتحكم بيه المدير)
+      const testMode = TEST || !!(await settings()).test_otp;
+      if (!OTPIQ_KEY && !testMode) return E("خدمة الرسائل غير مفعّلة بعد", "otp_off", 503);
       const { data: last } = await sb.from("loy_otps").select("sent_at").eq("phone", phone).maybeSingle();
       if (last && Date.now() - new Date(last.sent_at).getTime() < 60_000) return E("انتظر دقيقة قبل ما تطلب رمز جديد", "wait", 429);
       const { count } = await sb.from("loy_otp_log").select("id", { count: "exact", head: true }).eq("phone", phone).gte("at", new Date(Date.now() - 3600e3).toISOString());
@@ -136,7 +138,7 @@ Deno.serve(async (req) => {
       const n = new Uint32Array(1); crypto.getRandomValues(n);
       const code = String(100000 + (n[0] % 900000));
       await sb.from("loy_otps").upsert({ phone, code_hash: await sha(`${phone}|${code}|${SRK_TAIL}`), expires_at: new Date(Date.now() + 5 * 60e3).toISOString(), tries: 0, sent_at: new Date().toISOString() });
-      if (!OTPIQ_KEY) {
+      if (!OTPIQ_KEY || testMode) {
         await sb.from("loy_otp_log").insert({ phone, ok: true, info: "test-mode" });
         return J({ ok: true, test_code: code });
       }
@@ -317,6 +319,7 @@ Deno.serve(async (req) => {
             const v = int(body[k]); if (!(v > 0)) return E("قيمة غير صحيحة: " + k, "bad_value"); patch[k] = v;
           }
           if (body.points_expire != null) patch.points_expire = !!body.points_expire;
+          if (body.test_otp != null) patch.test_otp = !!body.test_otp;
           await sb.from("loy_settings").update(patch).eq("id", 1);
         }
         return J({ ok: true, settings: await settings() });

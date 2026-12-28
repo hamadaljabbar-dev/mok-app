@@ -77,6 +77,7 @@ section{display:none}section.on{display:block}
    <div><label>تنمسح صور الوصولات بعد (يوم)</label><input type="number" id="s_photo_days" min="1"></div>
   </div>
   <label><input type="checkbox" id="s_points_expire"> النقاط تنتهي (حالياً لا)</label>
+  <label><input type="checkbox" id="s_test_otp"> وضع التجربة: رمز الدخول يطلع على الشاشة بدل الرسالة (للتجربة فقط — أي أحد يكدر يدخل بأي رقم)</label>
   <p class="hint" id="cfgHint"></p>
   <button class="btn" id="cfgSave">حفظ</button>
  </div>
@@ -208,12 +209,12 @@ function form(title, fields, okText = "حفظ") {
 // ---------- الإعدادات ----------
 const SK = ["iqd_per_point", "point_value_iqd", "daily_receipt_limit", "photo_days"];
 function fillCfg(s) {
-  SK.forEach((k) => ($("#s_" + k).value = s[k])); $("#s_points_expire").checked = !!s.points_expire;
+  SK.forEach((k) => ($("#s_" + k).value = s[k])); $("#s_points_expire").checked = !!s.points_expire; $("#s_test_otp").checked = !!s.test_otp;
   $("#cfgHint").textContent = `مثال: وصل 25,000 دينار = ${Math.floor(25000 / s.iqd_per_point)} نقطة. شراء بـ 10,000 دينار بالنقاط = ${Math.ceil(10000 / s.point_value_iqd)} نقطة.`;
 }
 const loadCfg = () => run(async () => fillCfg((await L("/m/settings")).settings));
 $("#cfgSave").onclick = () => run(async () => {
-  const b = {}; SK.forEach((k) => (b[k] = Number($("#s_" + k).value))); b.points_expire = $("#s_points_expire").checked;
+  const b = {}; SK.forEach((k) => (b[k] = Number($("#s_" + k).value))); b.points_expire = $("#s_points_expire").checked; b.test_otp = $("#s_test_otp").checked;
   fillCfg((await L("/m/settings", { body: b })).settings); toast("انحفظت الإعدادات");
 });
 
