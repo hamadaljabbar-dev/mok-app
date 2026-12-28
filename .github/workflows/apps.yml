@@ -1,0 +1,77 @@
+name: apps
+
+on:
+  push:
+    branches: [main, mall-points]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bash scripts/test.sh
+
+  shared:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - working-directory: apps/shared
+        run: |
+          flutter pub get
+          flutter test
+
+  app:
+    needs: [server, shared]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dir: customer
+            name: mok_customer
+            label: "مول أوف كركوك"
+            camera: true
+          - dir: brand
+            name: mok_partners
+            label: "MOK Partners"
+            camera: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Android project (only missing files)
+        working-directory: apps/${{ matrix.dir }}
+        run: |
+          flutter create --platforms=android --org iq.mallofkirkuk --project-name ${{ matrix.name }} .
+          rm -f test/widget_test.dart
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i "s|android:label=\"[^\"]*\"|android:label=\"${{ matrix.label }}\"|" $M
+          grep -q 'android.permission.INTERNET' $M || sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.CAMERA"/>\n    <application|' $M
+          grep -n 'permission\|android:label' $M
+      - name: Test
+        working-directory: apps/${{ matrix.dir }}
+        run: |
+          flutter pub get
+          flutter test
+      - name: Build APK
+        working-directory: apps/${{ matrix.dir }}
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}-apk
+          path: apps/${{ matrix.dir }}/build/app/outputs/flutter-apk/app-release.apk
