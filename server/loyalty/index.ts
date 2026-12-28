@@ -15,7 +15,9 @@ const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers
 const J = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "content-type": "application/json; charset=utf-8" } });
 const E = (msg: string, code: string, s = 400, extra: Record<string, unknown> = {}) => J({ error: msg, code, ...extra }, s);
 const str = (v: unknown, max = 500) => (v == null ? "" : String(v)).trim().slice(0, max);
-const int = (v: unknown) => { const n = Number(v); return Number.isInteger(n) ? n : NaN; };
+// يحوّل الأرقام العربية (٠-٩) والفارسية (۰-۹) إلى إنكليزية
+const ascii = (s: string) => s.replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x660)).replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x6F0));
+const int = (v: unknown) => { const n = Number(typeof v === "string" ? ascii(v).replace(/[,\s]/g, "") : v); return Number.isInteger(n) ? n : NaN; };
 const maskPhone = (p: string) => p.slice(0, 4) + "****" + p.slice(-3);
 
 async function settings() {
@@ -126,7 +128,7 @@ Deno.serve(async (req) => {
 
     // ================= الزبون: الدخول =================
     if (path === "/c/otp" && req.method === "POST") {
-      const phone = normPhone(str(body.phone, 30));
+      const phone = normPhone(ascii(str(body.phone, 30)));
       if (!phone) return E("رقم الموبايل غير صحيح", "bad_phone");
       // وضع التجربة: من المتغير LOY_TEST أو من loy_settings.test_otp (يتحكم بيه المدير)
       const testMode = TEST || !!(await settings()).test_otp;
@@ -147,12 +149,12 @@ Deno.serve(async (req) => {
       return r.ok ? J({ ok: true }) : E("تعذر إرسال الرمز، حاول بعد شوية", "send_failed", 502);
     }
     if (path === "/c/login" && req.method === "POST") {
-      const phone = normPhone(str(body.phone, 30));
+      const phone = normPhone(ascii(str(body.phone, 30)));
       if (!phone) return E("رقم الموبايل غير صحيح", "bad_phone");
       const { data: o } = await sb.from("loy_otps").select("*").eq("phone", phone).maybeSingle();
       if (!o || new Date(o.expires_at).getTime() < Date.now()) return E("الرمز منتهي، اطلب رمز جديد", "expired");
       if (o.tries >= 5) return E("محاولات كثيرة، اطلب رمز جديد", "too_many", 429);
-      if ((await sha(`${phone}|${str(body.code, 10)}|${SRK_TAIL}`)) !== o.code_hash) {
+      if ((await sha(`${phone}|${ascii(str(body.code, 20)).replace(/\D/g, "")}|${SRK_TAIL}`)) !== o.code_hash) {
         await sb.from("loy_otps").update({ tries: o.tries + 1 }).eq("phone", phone);
         return E("الرمز غلط", "bad_code");
       }
@@ -218,7 +220,7 @@ Deno.serve(async (req) => {
           ledger: (led || []).map((l) => ({ ...l, brand: l.shop_id ? info[l.shop_id]?.name || "" : "" })),
           receipts: (rec || []).map((r) => ({ ...r, brand: info[r.shop_id]?.name || "" })) });
       }
-      const codeHash = async () => { const d = str(body.code, 40).replace(/^MOKPAY:/i, "").replace(/\D/g, ""); return d.length === 10 ? await sha("pay|" + d) : ""; };
+      const codeHash = async () => { const d = ascii(str(body.code, 40)).replace(/^MOKPAY:/i, "").replace(/\D/g, ""); return d.length === 10 ? await sha("pay|" + d) : ""; };
       if (path === "/c/pay/preview" && req.method === "POST") {
         const h = await codeHash();
         const { data: c } = h ? await sb.from("loy_pay_codes").select("*").eq("code_hash", h).maybeSingle() : { data: null };
